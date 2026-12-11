@@ -28,6 +28,12 @@ from media.display import *
 from media.media import *
 import image
 
+if "/sdcard" not in sys.path:
+    sys.path.append("/sdcard")
+
+from libs.config_manager import Config
+from libs.display_manager import DisplayManager
+
 # ===================== 1. ตั้งค่าระบบ, LDR Trigger และสี UV =====================
 LINE_ID      = "UV-01"
 DISPLAY_MODE = "auto"     # "auto", "hdmi", "lcd3_5", "virt"
@@ -92,7 +98,7 @@ MY_ROI      = (288, 40, 312, 400)
 MIN_PIXELS  = 648
 MERGE_GAP   = 12
 
-APP_VERSION = "1.2"
+APP_VERSION = "1.3"
 CONFIG_PATH = "/sdcard/config.json"
 
 
@@ -107,63 +113,52 @@ def _apply_config(path=CONFIG_PATH):
     global UV_GLOW_LAB, BASE_MIN_PIXELS, MIN_DENSITY, BASE_MERGE_GAP
     global USE_CENTER_ROI, SHOW_RETICLE, DEBUG_AREA
 
-    try:
-        with open(path, "r") as f:
-            cfg = ujson.load(f)
-        print("[CFG] Loaded:", path)
-    except Exception as e:
-        print("[CFG] Skip %s (%s)" % (path, e))
-        cfg = {}
+    cfg = Config(path)
 
     LINE_ID = str(cfg.get("line_id", LINE_ID))
 
-    wifi = cfg.get("wifi", {})
-    WIFI_SSID = str(wifi.get("ssid", WIFI_SSID))
-    WIFI_PW = str(wifi.get("pass", WIFI_PW))
+    WIFI_SSID = str(cfg.get("wifi.ssid", WIFI_SSID))
+    WIFI_PW = str(cfg.get("wifi.pass", WIFI_PW))
 
-    srv = cfg.get("server", {})
-    ENABLE_SERVER = bool(srv.get("enable", ENABLE_SERVER))
-    SERVER_HOST = str(srv.get("host", SERVER_HOST))
-    SERVER_PORT = int(srv.get("port", SERVER_PORT))
-    USE_HTTPS = bool(srv.get("use_https", USE_HTTPS))
-    SERVER_TOKEN = str(srv.get("token", SERVER_TOKEN))
-    SEND_FRAME = bool(srv.get("send_frame", SEND_FRAME))
-    FRAME_JPG_Q = int(srv.get("frame_jpg_q", FRAME_JPG_Q))
-    HEARTBEAT_SEC = int(srv.get("heartbeat_sec", HEARTBEAT_SEC))
-    SOCKET_TIMEOUT_SEC = float(srv.get("socket_timeout_sec", SOCKET_TIMEOUT_SEC))
+    ENABLE_SERVER = bool(cfg.get("server.enable", ENABLE_SERVER))
+    SERVER_HOST = str(cfg.get("server.host", SERVER_HOST))
+    SERVER_PORT = int(cfg.get("server.port", SERVER_PORT))
+    USE_HTTPS = bool(cfg.get("server.use_https", USE_HTTPS))
+    SERVER_TOKEN = str(cfg.get("server.token", SERVER_TOKEN))
+    SEND_FRAME = bool(cfg.get("server.send_frame", SEND_FRAME))
+    FRAME_JPG_Q = int(cfg.get("server.frame_jpg_q", FRAME_JPG_Q))
+    HEARTBEAT_SEC = int(cfg.get("server.heartbeat_sec", HEARTBEAT_SEC))
+    SOCKET_TIMEOUT_SEC = float(cfg.get("server.socket_timeout_sec", SOCKET_TIMEOUT_SEC))
 
-    disp = cfg.get("display", {})
-    DISPLAY_MODE = str(disp.get("mode", DISPLAY_MODE))
-    TO_IDE = bool(disp.get("to_ide", TO_IDE))
-    LIVE_PREVIEW = bool(disp.get("live_preview", LIVE_PREVIEW))
-    SHOW_RETICLE = bool(disp.get("show_reticle", SHOW_RETICLE))
-    DEBUG_AREA = bool(disp.get("debug_area", DEBUG_AREA))
+    DISPLAY_MODE = str(cfg.get("display.mode", DISPLAY_MODE))
+    TO_IDE = bool(cfg.get("display.to_ide", TO_IDE))
+    LIVE_PREVIEW = bool(cfg.get("display.live_preview", LIVE_PREVIEW))
+    SHOW_RETICLE = bool(cfg.get("display.show_reticle", SHOW_RETICLE))
+    DEBUG_AREA = bool(cfg.get("display.debug_area", DEBUG_AREA))
 
-    trig = cfg.get("trigger", {})
-    AUTO_CALIBRATE = bool(trig.get("auto_calibrate", AUTO_CALIBRATE))
-    TRIGGER_DELTA_V = float(trig.get("trigger_delta_v", TRIGGER_DELTA_V))
-    MANUAL_THRESHOLD_V = float(trig.get("manual_threshold_v", MANUAL_THRESHOLD_V))
-    HYSTERESIS = float(trig.get("hysteresis", HYSTERESIS))
-    CALIB_SAMPLES = int(trig.get("calib_samples", CALIB_SAMPLES))
-    FLUSH_FRAMES = int(trig.get("flush_frames", FLUSH_FRAMES))
-    EXT_LED_IO = int(trig.get("ext_led_io", EXT_LED_IO))
-    EXT_LED_MS = int(trig.get("ext_led_ms", EXT_LED_MS))
-    LONG_PRESS_MS = int(trig.get("long_press_ms", LONG_PRESS_MS))
+    AUTO_CALIBRATE = bool(cfg.get("trigger.auto_calibrate", AUTO_CALIBRATE))
+    TRIGGER_DELTA_V = float(cfg.get("trigger.trigger_delta_v", TRIGGER_DELTA_V))
+    MANUAL_THRESHOLD_V = float(cfg.get("trigger.manual_threshold_v", MANUAL_THRESHOLD_V))
+    HYSTERESIS = float(cfg.get("trigger.hysteresis", HYSTERESIS))
+    CALIB_SAMPLES = int(cfg.get("trigger.calib_samples", CALIB_SAMPLES))
+    FLUSH_FRAMES = int(cfg.get("trigger.flush_frames", FLUSH_FRAMES))
+    EXT_LED_IO = int(cfg.get("trigger.ext_led_io", EXT_LED_IO))
+    EXT_LED_MS = int(cfg.get("trigger.ext_led_ms", EXT_LED_MS))
+    LONG_PRESS_MS = int(cfg.get("trigger.long_press_ms", LONG_PRESS_MS))
 
-    cam = cfg.get("camera", {})
-    LOCK_EXPOSURE = bool(cam.get("lock_exposure", LOCK_EXPOSURE))
-    EXPOSURE_US = int(cam.get("exposure_us", EXPOSURE_US))
-    SAVE_PHOTO = bool(cam.get("save_photo", SAVE_PHOTO))
-    SAVE_DIR = str(cam.get("save_dir", SAVE_DIR))
-    JPG_QUALITY = int(cam.get("jpg_quality", JPG_QUALITY))
+    LOCK_EXPOSURE = bool(cfg.get("camera.lock_exposure", LOCK_EXPOSURE))
+    EXPOSURE_US = int(cfg.get("camera.exposure_us", EXPOSURE_US))
+    SAVE_PHOTO = bool(cfg.get("camera.save_photo", SAVE_PHOTO))
+    SAVE_DIR = str(cfg.get("camera.save_dir", SAVE_DIR))
+    JPG_QUALITY = int(cfg.get("camera.jpg_quality", JPG_QUALITY))
 
-    uv = cfg.get("uv_detect", {})
-    if "glow_lab" in uv and len(uv["glow_lab"]) == 6:
-        UV_GLOW_LAB = tuple(int(v) for v in uv["glow_lab"])
-    BASE_MIN_PIXELS = int(uv.get("base_min_pixels", BASE_MIN_PIXELS))
-    MIN_DENSITY = float(uv.get("min_density", MIN_DENSITY))
-    BASE_MERGE_GAP = int(uv.get("base_merge_gap", BASE_MERGE_GAP))
-    USE_CENTER_ROI = bool(uv.get("use_center_roi", USE_CENTER_ROI))
+    glow_lab = cfg.get("uv_detect.glow_lab", None)
+    if isinstance(glow_lab, list) and len(glow_lab) == 6:
+        UV_GLOW_LAB = tuple(int(v) for v in glow_lab)
+    BASE_MIN_PIXELS = int(cfg.get("uv_detect.base_min_pixels", BASE_MIN_PIXELS))
+    MIN_DENSITY = float(cfg.get("uv_detect.min_density", MIN_DENSITY))
+    BASE_MERGE_GAP = int(cfg.get("uv_detect.base_merge_gap", BASE_MERGE_GAP))
+    USE_CENTER_ROI = bool(cfg.get("uv_detect.use_center_roi", USE_CENTER_ROI))
 
     if ENABLE_SERVER and (not SERVER_HOST):
         print("[CFG] SERVER_HOST is empty -> server disabled")
@@ -492,10 +487,18 @@ def capture_fresh_frame(sensor, flush=FLUSH_FRAMES):
     return img
 
 
+DISPLAY_MGR = None
+
+
 def show_still_on_display(img):
     """ส่งภาพนิ่งขึ้น Display หลายรอบเล็กน้อยเพื่อดันบัฟเฟอร์ให้จอ IDE แสดงผลทันที"""
+    if DISPLAY_MGR is not None and DISPLAY_MGR.backend == "none":
+        return
     for _ in range(3):
-        Display.show_image(img)
+        if DISPLAY_MGR is not None:
+            DISPLAY_MGR.show(img, force=True)
+        else:
+            Display.show_image(img)
         time.sleep_ms(30)
 
 
@@ -754,50 +757,25 @@ def render_frame_ui(img, glow_targets, include_hud=True):
         draw_hud(img)
 
 
-def _has_lcd3_5():
-    if TOUCH is None:
-        return False
-    try:
-        tp = TOUCH(0)
-        tp.read(1)
-        return True
-    except BaseException as e:
-        print("LCD 3.5 touch probe failed (%s)" % e)
-        return False
-
-
-def _init_lcd3_5():
-    if not _has_lcd3_5():
-        raise RuntimeError("LCD 3.5 not detected")
-    Display.init(Display.ST7701, width=BASE_W, height=BASE_H, to_ide=TO_IDE, quality=50)
-
-
 def init_display():
-    if DISPLAY_MODE == "hdmi":
-        Display.init(Display.LT9611, to_ide=TO_IDE)
-        return "HDMI (LT9611)", 1920, 1080
-    if DISPLAY_MODE == "lcd3_5":
-        Display.init(Display.ST7701, width=BASE_W, height=BASE_H, to_ide=TO_IDE, quality=50)
-        return "LCD 3.5 (ST7701)", BASE_W, BASE_H
-    if DISPLAY_MODE == "virt":
-        Display.init(Display.VIRT, BASE_W, BASE_H, to_ide=True)
-        return "IDE (VIRT)", BASE_W, BASE_H
-
-    for name, w, h, fn in (
-        ("HDMI (LT9611)", 1920, 1080, lambda: Display.init(Display.LT9611, to_ide=TO_IDE)),
-        ("LCD 3.5 (ST7701)", BASE_W, BASE_H, _init_lcd3_5),
-        ("IDE (VIRT)", BASE_W, BASE_H, lambda: Display.init(Display.VIRT, BASE_W, BASE_H, to_ide=True)),
-    ):
-        try:
-            fn()
-            return name, w, h
-        except BaseException as e:
-            print("Display %s unavailable (%s)" % (name, e))
-            try:
-                Display.deinit()
-            except Exception:
-                pass
-    raise RuntimeError("No display backend available")
+    global DISPLAY_MGR
+    mode = "ide" if DISPLAY_MODE == "virt" else DISPLAY_MODE
+    DISPLAY_MGR = DisplayManager(
+        mode=mode,
+        preview=LIVE_PREVIEW,
+        to_ide=TO_IDE,
+        to_ide_on_hdmi=TO_IDE,
+        ide_size=(BASE_W, BASE_H),
+        lcd_size=(BASE_W, BASE_H),
+    )
+    w, h = DISPLAY_MGR.init()
+    labels = {
+        "hdmi": "HDMI (LT9611)",
+        "lcd3_5": "LCD 3.5 (ST7701)",
+        "ide": "IDE (VIRT)",
+        "none": "Headless (NONE)",
+    }
+    return labels.get(DISPLAY_MGR.backend, DISPLAY_MGR.backend), w, h
 
 
 # ===================== 2. เริ่มต้นฮาร์ดแวร์และลูปรอ Trigger =====================
@@ -977,7 +955,10 @@ def run():
                 glow_targets = detect_glow_targets(img)
                 ext_led.value(1 if len(glow_targets) > 0 else 0)
                 render_frame_ui(img, glow_targets)
-                Display.show_image(img)
+                if DISPLAY_MGR is not None:
+                    DISPLAY_MGR.show(img)
+                else:
+                    Display.show_image(img)
                 del img
             else:
                 # ถ้าเพิ่งสั่ง RESET ในโหมด Snapshot ให้จับภาพอัปเดต UI รีเซ็ตและดับ LED IO2
@@ -1018,7 +999,10 @@ def run():
         except Exception:
             pass
         try:
-            Display.deinit()
+            if DISPLAY_MGR is not None:
+                DISPLAY_MGR.deinit()
+            else:
+                Display.deinit()
         except Exception:
             pass
         try:
