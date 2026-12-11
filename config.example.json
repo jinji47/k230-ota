@@ -1,0 +1,55 @@
+{
+  "line_id": "UV-01",
+  "wifi": {
+    "ssid": "YOUR_WIFI_SSID",
+    "pass": "YOUR_WIFI_PASSWORD"
+  },
+  "ota": {
+    "repo": "jinji47/k230-ota",
+    "branch": "main",
+    "token": ""
+  },
+  "server": {
+    "enable": true,
+    "host": "your-server-host.run.app",
+    "port": 443,
+    "use_https": true,
+    "token": "YOUR_SERVER_TOKEN",
+    "send_frame": true,
+    "frame_jpg_q": 65,
+    "heartbeat_sec": 0,
+    "socket_timeout_sec": 5.0
+  },
+  "display": {
+    "mode": "auto",
+    "to_ide": true,
+    "live_preview": false,
+    "show_reticle": true,
+    "debug_area": false
+  },
+  "trigger": {
+    "auto_calibrate": true,
+    "trigger_delta_v": 0.40,
+    "manual_threshold_v": 1.95,
+    "hysteresis": 0.15,
+    "calib_samples": 15,
+    "flush_frames": 4,
+    "ext_led_io": 2,
+    "ext_led_ms": 50,
+    "long_press_ms": 2000
+  },
+  "camera": {
+    "lock_exposure": false,
+    "exposure_us": 6000,
+    "save_photo": true,
+    "save_dir": "/data/uv_shots",
+    "jpg_quality": 92
+  },
+  "uv_detect": {
+    "glow_lab": [65, 100, -60, -3, -45, 8],
+    "base_min_pixels": 1500,
+    "min_density": 0.15,
+    "base_merge_gap": 30,
+    "use_center_roi": true
+  }
+}
